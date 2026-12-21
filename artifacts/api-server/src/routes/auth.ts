@@ -3,9 +3,9 @@ import {
   LoginAdminBody,
   LoginAdminResponse,
   GetCurrentAdminResponse,
-} from "@workspace/api-zod";
+} from "../../../../lib/api-zod/src/index.js";
 import { and, eq, gt } from "drizzle-orm";
-import { db, adminSessionsTable, adminsTable } from "@workspace/db";
+import { db, adminSessionsTable, adminsTable } from "../../../../lib/db/src/index.js";
 import {
   clearSessionCookie,
   createAdminSession,

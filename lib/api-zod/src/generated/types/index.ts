@@ -6,16 +6,16 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export * from './authSession';
-export * from './authUser';
-export * from './errorResponse';
-export * from './healthStatus';
-export * from './loginBody';
-export * from './shipment';
-export * from './shipmentEvent';
-export * from './shipmentEventStatus';
-export * from './shipmentInput';
-export * from './shipmentInputStatus';
-export * from './shipmentStatus';
-export * from './updateShipmentInput';
-export * from './updateShipmentInputStatus';
+export * from './authSession.js';
+export * from './authUser.js';
+export * from './errorResponse.js';
+export * from './healthStatus.js';
+export * from './loginBody.js';
+export * from './shipment.js';
+export * from './shipmentEvent.js';
+export * from './shipmentEventStatus.js';
+export * from './shipmentInput.js';
+export * from './shipmentInputStatus.js';
+export * from './shipmentStatus.js';
+export * from './updateShipmentInput.js';
+export * from './updateShipmentInputStatus.js';

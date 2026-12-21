@@ -1,5 +1,5 @@
 // Export your models here. Add one export per file
-// export * from "./posts";
+// export * from "./posts.js";
 //
 // Each model/table should ideally be split into different files.
 // Each model/table should define a Drizzle table, insert schema, and types:
@@ -17,6 +17,6 @@
 //   export type InsertPost = z.infer<typeof insertPostSchema>;
 //   export type Post = typeof postsTable.$inferSelect;
 
-export * from "./auth";
-export * from "./shipment-events";
-export * from "./shipments";
+export * from "./auth.js";
+export * from "./shipment-events.js";
+export * from "./shipments.js";

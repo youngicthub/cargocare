@@ -5,8 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { UpdateShipmentInputStatus } from './updateShipmentInputStatus';
-import type { ShipmentMedia } from './shipment';
+import type { UpdateShipmentInputStatus } from './updateShipmentInputStatus.js';
+import type { ShipmentMedia } from './shipment.js';
 
 export interface UpdateShipmentInput {
   /** @minLength 2 */

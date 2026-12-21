@@ -1,5 +1,5 @@
 import { integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
-import { shipmentsTable } from "./shipments";
+import { shipmentsTable } from "./shipments.js";
 
 export const shipmentEventsTable = pgTable("shipment_events", {
   id: serial("id").primaryKey(),

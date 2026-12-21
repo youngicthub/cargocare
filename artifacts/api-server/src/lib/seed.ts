@@ -2,7 +2,7 @@ import {
   db,
   shipmentEventsTable,
   shipmentsTable,
-} from "@workspace/db";
+} from "../../../../lib/db/src/index.js";
 
 const DEMO_TRACKING_NUMBER = "CCH-284731";
 

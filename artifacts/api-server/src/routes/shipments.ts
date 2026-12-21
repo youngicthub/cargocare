@@ -7,12 +7,12 @@ import {
   ListShipmentsResponse,
   UpdateShipmentBody,
   UpdateShipmentResponse,
-} from "@workspace/api-zod";
+} from "../../../../lib/api-zod/src/index.js";
 import {
   db,
   shipmentEventsTable,
   shipmentsTable,
-} from "@workspace/db";
+} from "../../../../lib/db/src/index.js";
 import { asc, desc, eq } from "drizzle-orm";
 import { requireAdmin } from "../middlewares/require-admin.js";
 import { ensureDemoShipment } from "../lib/seed.js";
@@ -116,7 +116,12 @@ router.post("/shipments", requireAdmin, async (req, res) => {
           currentLocation: parsed.data.currentLocation.trim(),
           estimatedDelivery: parsed.data.estimatedDelivery ?? null,
           notes: parsed.data.notes?.trim() || null,
-          media: parsed.data.media ?? [],
+          media:
+            parsed.data.media?.map((item) => ({
+              name: item.name ?? "",
+              type: item.type ?? "",
+              dataUrl: item.dataUrl ?? "",
+            })) ?? [],
         })
         .returning();
 
@@ -208,7 +213,12 @@ router.put("/shipments/:trackingNumber", requireAdmin, async (req, res) => {
           currentLocation: parsed.data.currentLocation.trim(),
           estimatedDelivery: parsed.data.estimatedDelivery ?? null,
           notes: parsed.data.notes?.trim() || null,
-          media: parsed.data.media ?? existing.media,
+          media:
+            parsed.data.media?.map((item) => ({
+              name: item.name ?? "",
+              type: item.type ?? "",
+              dataUrl: item.dataUrl ?? "",
+            })) ?? existing.media,
           updatedAt: new Date(),
         })
         .where(eq(shipmentsTable.id, existing.id))

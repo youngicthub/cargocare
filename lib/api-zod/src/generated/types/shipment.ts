@@ -5,8 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { ShipmentEvent } from './shipmentEvent';
-import type { ShipmentStatus } from './shipmentStatus';
+import type { ShipmentEvent } from './shipmentEvent.js';
+import type { ShipmentStatus } from './shipmentStatus.js';
 
 export interface Shipment {
   id: string;

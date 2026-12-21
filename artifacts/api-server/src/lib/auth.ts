@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { and, eq, gt } from "drizzle-orm";
-import { db, adminSessionsTable, adminsTable } from "@workspace/db";
+import { db, adminSessionsTable, adminsTable } from "../../../../lib/db/src/index.js";
 
 const scrypt = promisify(scryptCallback);
 const SESSION_COOKIE = "cargocare_session";
