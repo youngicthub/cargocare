@@ -14,8 +14,8 @@ import {
   shipmentsTable,
 } from "@workspace/db";
 import { asc, desc, eq } from "drizzle-orm";
-import { requireAdmin } from "../middlewares/require-admin";
-import { ensureDemoShipment } from "../lib/seed";
+import { requireAdmin } from "../middlewares/require-admin.js";
+import { ensureDemoShipment } from "../lib/seed.js";
 
 const router: IRouter = Router();
 

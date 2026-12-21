@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { getAdminFromRequest } from "../lib/auth";
+import { getAdminFromRequest } from "../lib/auth.js";
 
 export async function requireAdmin(
   req: Request,

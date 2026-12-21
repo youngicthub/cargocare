@@ -13,9 +13,9 @@ import {
   revokeAdminSession,
   setSessionCookie,
   ensureDefaultAdmin,
-} from "../lib/auth";
-import { requireAdmin } from "../middlewares/require-admin";
-import { verifyPassword } from "../lib/auth";
+} from "../lib/auth.js";
+import { requireAdmin } from "../middlewares/require-admin.js";
+import { verifyPassword } from "../lib/auth.js";
 
 const router: IRouter = Router();
 

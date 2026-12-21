@@ -1,7 +1,7 @@
-import app from "./app";
-import { logger } from "./lib/logger";
-import { ensureDefaultAdmin } from "./lib/auth";
-import { ensureDemoShipment } from "./lib/seed";
+import app from "./app.js";
+import { logger } from "./lib/logger.js";
+import { ensureDefaultAdmin } from "./lib/auth.js";
+import { ensureDemoShipment } from "./lib/seed.js";
 
 const rawPort = process.env["PORT"];
 
