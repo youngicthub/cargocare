@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "CarGo Care Hub"
+description = "A transport and logistics website for shipment tracking, logistics services, and customer contact."
+version = "1.0.0"
+id = "artifacts/cargocarehub"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18555
+
+[services.development]
+run = "pnpm --filter @workspace/cargocarehub run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cargocarehub", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/cargocarehub/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18555"
+BASE_PATH = "/"

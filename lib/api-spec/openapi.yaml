@@ -1,0 +1,410 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Admin authentication
+  - name: shipments
+    description: Shipment tracking and administration
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /auth/login:
+    post:
+      operationId: loginAdmin
+      tags: [auth]
+      summary: Sign in as an admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Authenticated admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /auth/logout:
+    post:
+      operationId: logoutAdmin
+      tags: [auth]
+      summary: Sign out the current admin
+      responses:
+        "204":
+          description: Signed out
+  /auth/me:
+    get:
+      operationId: getCurrentAdmin
+      tags: [auth]
+      summary: Get the current admin session
+      responses:
+        "200":
+          description: Current admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /shipments:
+    get:
+      operationId: listShipments
+      tags: [shipments]
+      summary: List shipments
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Shipment records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shipment"
+        "401":
+          description: Admin authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createShipment
+      tags: [shipments]
+      summary: Create a shipment
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipmentInput"
+      responses:
+        "201":
+          description: Shipment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+        "409":
+          description: Tracking number already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Admin authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /shipments/{trackingNumber}:
+    get:
+      operationId: getShipment
+      tags: [shipments]
+      summary: Get a shipment by tracking number
+      parameters:
+        - name: trackingNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Shipment record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+        "404":
+          description: Shipment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      operationId: updateShipment
+      tags: [shipments]
+      summary: Update a shipment and append a tracking event
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: trackingNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateShipmentInput"
+      responses:
+        "200":
+          description: Updated shipment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+        "401":
+          description: Admin authentication required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Shipment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: cargocare_session
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    LoginBody:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+        - username
+        - password
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+      required:
+        - id
+        - username
+    AuthSession:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/AuthUser"
+      required:
+        - user
+    ShipmentEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [created, collected, in_transit, out_for_delivery, delivered]
+        location:
+          type: string
+        note:
+          type: ["string", "null"]
+        occurredAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - location
+        - note
+        - occurredAt
+    Shipment:
+      type: object
+      properties:
+        id:
+          type: string
+        trackingNumber:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        recipientName:
+          type: string
+        serviceType:
+          type: string
+        status:
+          type: string
+          enum: [created, collected, in_transit, out_for_delivery, delivered]
+        currentLocation:
+          type: string
+        estimatedDelivery:
+          type: ["string", "null"]
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShipmentMedia"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShipmentEvent"
+      required:
+        - id
+        - trackingNumber
+        - origin
+        - destination
+        - recipientName
+        - serviceType
+        - status
+        - currentLocation
+        - estimatedDelivery
+        - notes
+        - media
+        - createdAt
+        - updatedAt
+        - events
+    ShipmentInput:
+      type: object
+      properties:
+        trackingNumber:
+          type: string
+          minLength: 3
+        origin:
+          type: string
+          minLength: 2
+        destination:
+          type: string
+          minLength: 2
+        recipientName:
+          type: string
+          minLength: 2
+        serviceType:
+          type: string
+          minLength: 2
+        status:
+          type: string
+          enum: [created, collected, in_transit, out_for_delivery, delivered]
+        currentLocation:
+          type: string
+          minLength: 2
+        estimatedDelivery:
+          type: ["string", "null"]
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShipmentMedia"
+      required:
+        - trackingNumber
+        - origin
+        - destination
+        - recipientName
+        - serviceType
+        - status
+        - currentLocation
+    UpdateShipmentInput:
+      type: object
+      properties:
+        origin:
+          type: string
+          minLength: 2
+        destination:
+          type: string
+          minLength: 2
+        recipientName:
+          type: string
+          minLength: 2
+        serviceType:
+          type: string
+          minLength: 2
+        status:
+          type: string
+          enum: [created, collected, in_transit, out_for_delivery, delivered]
+        currentLocation:
+          type: string
+          minLength: 2
+        estimatedDelivery:
+          type: ["string", "null"]
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShipmentMedia"
+        eventNote:
+          type: ["string", "null"]
+      required:
+        - origin
+        - destination
+        - recipientName
+        - serviceType
+        - status
+        - currentLocation
+    ShipmentMedia:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        dataUrl:
+          type: string
+      required: [name, type, dataUrl]
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+

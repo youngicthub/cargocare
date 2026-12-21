@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Xqgh-KNCuwb2rnpOV85E0"
+uri = "file://exports/apex-flow-frontend.zip"
+type = "unspecified"
+title = "Apex Flow production frontend ZIP"
+description = "Static production frontend for hosting on your live domain. Includes the Apex Flow branding, tracking/admin UI, Jivo widget, runtime API configuration, and README deployment instructions. The API and database remain on Replit."
+logical_id = "c0182ee5-156e-4d56-884f-77b0ceabe820"
+content_hash = "sha256:2c7cb32032e783bd93b9ea2a3b1a05fceb0ce6211c232da28b73208bcc82527d"
+size = 301875
+mtime_ms = 1788247124111
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:198618cc-61bc-4da9-b952-63cb04e1537e/c0182ee5-156e-4d56-884f-77b0ceabe820/0480f649-fff8-48fa-9cb5-4b6e89afe372"
+storage_version_token = "1788247139343846"
+content_type = "application/octet-stream"

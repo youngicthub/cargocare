@@ -1,0 +1,1 @@
+- [Uploaded app continuation](uploaded-app-continuation.md) — verify artifact registration and UI-referenced demo data after handoff.

@@ -1,0 +1,8 @@
+{
+  "buildCommand": "npm run build --workspace=@workspace/cargocare-hub",
+  "outputDirectory": "artifacts/cargocare-hub/dist/public",
+  "framework": null,
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

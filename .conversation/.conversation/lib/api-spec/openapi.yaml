@@ -1,0 +1,187 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: shipments
+    description: Shipment tracking and administration
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /shipments:
+    get:
+      operationId: listShipments
+      tags: [shipments]
+      summary: List shipments
+      responses:
+        "200":
+          description: Shipment records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shipment"
+    post:
+      operationId: createShipment
+      tags: [shipments]
+      summary: Create a shipment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipmentInput"
+      responses:
+        "201":
+          description: Shipment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+        "409":
+          description: Tracking number already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /shipments/{trackingNumber}:
+    get:
+      operationId: getShipment
+      tags: [shipments]
+      summary: Get a shipment by tracking number
+      parameters:
+        - name: trackingNumber
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Shipment record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shipment"
+        "404":
+          description: Shipment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Shipment:
+      type: object
+      properties:
+        id:
+          type: string
+        trackingNumber:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        recipientName:
+          type: string
+        serviceType:
+          type: string
+        status:
+          type: string
+          enum: [created, collected, in_transit, out_for_delivery, delivered]
+        currentLocation:
+          type: string
+        estimatedDelivery:
+          type: ["string", "null"]
+          format: date-time
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - trackingNumber
+        - origin
+        - destination
+        - recipientName
+        - serviceType
+        - status
+        - currentLocation
+        - estimatedDelivery
+        - notes
+        - createdAt
+        - updatedAt
+    ShipmentInput:
+      type: object
+      properties:
+        trackingNumber:
+          type: string
+          minLength: 3
+        origin:
+          type: string
+          minLength: 2
+        destination:
+          type: string
+          minLength: 2
+        recipientName:
+          type: string
+          minLength: 2
+        serviceType:
+          type: string
+          minLength: 2
+        status:
+          type: string
+          enum: [created, collected, in_transit, out_for_delivery, delivered]
+        currentLocation:
+          type: string
+          minLength: 2
+        estimatedDelivery:
+          type: ["string", "null"]
+          format: date-time
+        notes:
+          type: ["string", "null"]
+      required:
+        - trackingNumber
+        - origin
+        - destination
+        - recipientName
+        - serviceType
+        - status
+        - currentLocation
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+

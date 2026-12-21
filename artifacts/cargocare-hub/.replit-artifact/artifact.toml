@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Guaranty Trust Apex Flow Logistics & Delivery"
+description = "Guaranty Trust Apex Flow Logistics & Delivery provides dependable shipment tracking, customer support, and secure shipment administration."
+version = "1.0.0"
+id = "artifacts/cargocare-hub"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21460
+
+[services.development]
+run = "npm run dev --workspace=@workspace/cargocare-hub"
+
+[services.production]
+build = [ "npm", "run", "build", "--workspace=@workspace/cargocare-hub" ]
+serve = "static"
+publicDir = "artifacts/cargocare-hub/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21460"
+BASE_PATH = "/"
