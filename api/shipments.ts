@@ -1,3 +1,11 @@
-import { createApiHandler } from "../artifacts/api-server/src/vercel-handler.js";
+import type { Request, Response } from "express";
+import type { IncomingMessage, ServerResponse } from "node:http";
 
-export default createApiHandler("/api/shipments");
+export default async function shipments(req: IncomingMessage, res: ServerResponse) {
+  const { default: app } = await import("../artifacts/api-server/src/app.js");
+  const requestUrl = req.url ?? "/";
+  const queryIndex = requestUrl.indexOf("?");
+  const query = queryIndex >= 0 ? requestUrl.slice(queryIndex) : "";
+  req.url = `/api/shipments${query}`;
+  return app(req as Request, res as Response);
+}
