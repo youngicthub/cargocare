@@ -13,6 +13,15 @@ export default async function healthz(
   res.setHeader("content-type", "application/json; charset=utf-8");
   res.setHeader("cache-control", "no-store");
 
+  try {
+    await import("../artifacts/api-server/src/app.js");
+  } catch (error) {
+    console.error("Express application failed to load", error);
+    res.statusCode = 503;
+    res.end(JSON.stringify({ status: "api unavailable", reason: "Application startup failed" }));
+    return;
+  }
+
   if (!pool) {
     res.statusCode = 503;
     res.end(JSON.stringify({ status: "database unavailable", reason: "DATABASE_URL is missing" }));
