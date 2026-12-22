@@ -1,4 +1,4 @@
-import app from "../artifacts/api-server/src/app.js";
+import app from "./app.js";
 import type { Request, Response } from "express";
 
 export function createApiHandler(path: string) {
