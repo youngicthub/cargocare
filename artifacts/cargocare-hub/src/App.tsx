@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
@@ -69,6 +69,8 @@ const statusLabels: Record<ShipmentStatus, string> = {
   delivered: 'Delivered',
 };
 
+const googleMapsApiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
+
 const shipmentStatuses: ShipmentStatus[] = ['created', 'collected', 'in_transit', 'out_for_delivery', 'delivered'];
 
 const faqs = [
@@ -77,20 +79,39 @@ const faqs = [
   ['What happens if plans change mid-route?', 'A real person picks up the thread. Our operations desk coordinates the next best move and keeps every stakeholder on the same page.'],
 ];
 
-const initialShipmentForm = {
-  trackingNumber: '',
-  origin: '',
-  destination: '',
-  recipientName: '',
-  serviceType: 'Dedicated delivery',
-  status: 'created' as ShipmentStatus,
-  currentLocation: '',
-  estimatedDelivery: '',
-  notes: '',
-  media: [] as ShipmentMedia[],
-};
+function createTrackingNumber() {
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const suffix = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return `CCH-${suffix}`;
+}
 
-type ShipmentFormValues = typeof initialShipmentForm;
+function createShipmentForm(): ShipmentFormValues {
+  return {
+    trackingNumber: createTrackingNumber(),
+    origin: '',
+    destination: '',
+    recipientName: '',
+    serviceType: 'Dedicated delivery',
+    status: 'created',
+    currentLocation: '',
+    estimatedDelivery: '',
+    notes: '',
+    media: [],
+  };
+}
+
+type ShipmentFormValues = {
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  recipientName: string;
+  serviceType: string;
+  status: ShipmentStatus;
+  currentLocation: string;
+  estimatedDelivery: string;
+  notes: string;
+  media: ShipmentMedia[];
+};
 
 function AppMark({ light = false }: { light?: boolean }) {
   return (
@@ -394,7 +415,7 @@ function TrackingResult({ state, code, shipment, onRetry }: { state: TrackingSta
     return <div className="min-h-[330px] p-6 sm:p-9" data-testid="panel-tracking-loading"><div className="flex items-start justify-between border-b border-[#cbdcdb] pb-6"><div><div className="skeleton-line h-3 w-28 rounded" /><div className="skeleton-line mt-4 h-7 w-52 rounded" /></div><div className="skeleton-line h-7 w-20 rounded-full" /></div><div className="mt-7 space-y-5">{[1, 2, 3, 4].map((item) => <div key={item} className="flex gap-4"><div className="skeleton-line h-4 w-4 rounded-full" /><div className="skeleton-line h-4 w-3/4 rounded" /></div>)}</div></div>;
   }
   const progress = shipment.status === 'delivered' ? 100 : shipment.status === 'out_for_delivery' ? 82 : shipment.status === 'in_transit' ? 58 : shipment.status === 'collected' ? 28 : 8;
-  return <div className="p-6 sm:p-9" data-testid="panel-tracking-result"><div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#cbdcdb] pb-6"><div><div className="font-mono-custom text-xs font-medium tracking-[0.12em] text-[#087e9c]" data-testid="text-tracking-code">{code}</div><h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.04em] text-[#172a40]" data-testid="text-tracking-status">{statusLabels[shipment.status]}</h3></div><span className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${statusTone(shipment.status)}`} data-testid="status-tracking-found">{shipment.status === 'delivered' ? 'Delivered' : 'Live · refreshes every 15 sec'}</span></div><div className="mt-6 grid gap-3 rounded-2xl border border-[#cbdcdb] bg-[#f8f4ea] p-4 sm:grid-cols-3" data-testid="panel-shipment-summary"><div><div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#718187]">From</div><div className="mt-1 text-sm font-bold text-[#172a40]" data-testid="text-tracking-origin">{shipment.origin}</div></div><div><div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#718187]">To</div><div className="mt-1 text-sm font-bold text-[#172a40]" data-testid="text-tracking-destination">{shipment.destination}</div></div><div><div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#718187]">Last seen</div><div className="mt-1 text-sm font-bold text-[#172a40]" data-testid="text-tracking-location">{shipment.currentLocation}</div></div></div><div className="mt-5 rounded-2xl bg-[#172a40] p-5 text-[#f8f4ea]"><div className="flex justify-between text-[10px] font-bold uppercase tracking-[0.14em] text-[#b9cdd0]"><span>{shipment.origin}</span><span>{shipment.destination}</span></div><div className="relative mt-5 h-2 rounded-full bg-[#385263]"><div className="h-full rounded-full bg-[#7fd0d0] transition-[width] duration-1000" style={{ width: `${progress}%` }} /><span className="absolute top-1/2 -translate-y-1/2 transition-[left] duration-1000" style={{ left: `calc(${progress}% - 12px)` }}><Truck className="h-6 w-6 text-[#f6b13a] drop-shadow" /></span></div><div className="mt-4 text-xs text-[#d5e6e2]">Current scan: <strong className="text-white">{shipment.currentLocation}</strong><span className="ml-2 text-[#99b4ba]">· position based on latest operator scan</span></div></div><div className="mt-7 space-y-0" data-testid="list-tracking-events">{shipment.events.length ? shipment.events.map((event, index) => <div key={event.id} className="relative flex gap-4 pb-6 last:pb-0" data-testid={`row-tracking-event-${event.id}`}>{index < shipment.events.length - 1 && <span className="absolute left-[7px] top-4 h-full w-px bg-[#b7d1cf]" />}<span className="relative z-10 mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-[#087e9c] bg-[#087e9c] text-[#f8f4ea]"><Check className="h-2.5 w-2.5" strokeWidth={4} /></span><div className="flex flex-1 items-start justify-between gap-3"><div><div className="text-sm font-bold text-[#172a40]">{statusLabels[event.status]}</div><div className="mt-1 text-xs text-[#718187]">{event.location}{event.note ? ` · ${event.note}` : ''}</div></div><div className="text-right font-mono-custom text-[10px] text-[#718187]">{formatDate(event.occurredAt, true)}</div></div></div>) : <div className="rounded-xl border border-dashed border-[#a9cac5] p-5 text-sm text-[#718187]" data-testid="empty-tracking-events">Your first movement will appear here soon.</div>}</div>{shipment.media?.length > 0 && <section className="mt-7 border-t border-[#cbdcdb] pt-6"><h4 className="font-display text-lg font-bold text-[#172a40]">Shipment photos & videos</h4><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{shipment.media.map((item, index) => <div key={`${item.name}-${index}`} className="overflow-hidden rounded-xl bg-[#172a40]">{item.type.startsWith('video/') ? <video src={item.dataUrl} controls playsInline className="aspect-video w-full object-cover" aria-label={item.name} /> : <a href={item.dataUrl} target="_blank" rel="noreferrer"><img src={item.dataUrl} alt={item.name} className="aspect-video w-full object-cover transition-transform hover:scale-[1.03]" /></a>}<div className="truncate px-3 py-2 text-[10px] text-white">{item.name}</div></div>)}</div></section>}<div className="mt-7 flex items-center gap-2 border-t border-[#cbdcdb] pt-5 text-xs font-semibold text-[#526476]"><LockKeyhole className="h-4 w-4 text-[#087e9c]" /> Shipment details and media are shared through your tracking link.</div></div>;
+  return <div className="p-6 sm:p-9" data-testid="panel-tracking-result"><div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#cbdcdb] pb-6"><div><div className="font-mono-custom text-xs font-medium tracking-[0.12em] text-[#087e9c]" data-testid="text-tracking-code">{code}</div><h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.04em] text-[#172a40]" data-testid="text-tracking-status">{statusLabels[shipment.status]}</h3></div><span className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${statusTone(shipment.status)}`} data-testid="status-tracking-found">{shipment.status === 'delivered' ? 'Delivered' : 'Live · refreshes every 15 sec'}</span></div><div className="mt-6 grid gap-3 rounded-2xl border border-[#cbdcdb] bg-[#f8f4ea] p-4 sm:grid-cols-3" data-testid="panel-shipment-summary"><div><div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#718187]">From</div><div className="mt-1 text-sm font-bold text-[#172a40]" data-testid="text-tracking-origin">{shipment.origin}</div></div><div><div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#718187]">To</div><div className="mt-1 text-sm font-bold text-[#172a40]" data-testid="text-tracking-destination">{shipment.destination}</div></div><div><div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#718187]">Last seen</div><div className="mt-1 text-sm font-bold text-[#172a40]" data-testid="text-tracking-location">{shipment.currentLocation}</div></div></div><LocationMap location={shipment.currentLocation} className="mt-5"/><div className="mt-5 rounded-2xl bg-[#172a40] p-5 text-[#f8f4ea]"><div className="flex justify-between text-[10px] font-bold uppercase tracking-[0.14em] text-[#b9cdd0]"><span>{shipment.origin}</span><span>{shipment.destination}</span></div><div className="relative mt-5 h-2 rounded-full bg-[#385263]"><div className="h-full rounded-full bg-[#7fd0d0] transition-[width] duration-1000" style={{ width: `${progress}%` }} /><span className="absolute top-1/2 -translate-y-1/2 transition-[left] duration-1000" style={{ left: `calc(${progress}% - 12px)` }}><Truck className="h-6 w-6 text-[#f6b13a] drop-shadow" /></span></div><div className="mt-4 text-xs text-[#d5e6e2]">Current scan: <strong className="text-white">{shipment.currentLocation}</strong><span className="ml-2 text-[#99b4ba]">· position based on latest operator scan</span></div></div><div className="mt-7 space-y-0" data-testid="list-tracking-events">{shipment.events.length ? shipment.events.map((event, index) => <div key={event.id} className="relative flex gap-4 pb-6 last:pb-0" data-testid={`row-tracking-event-${event.id}`}>{index < shipment.events.length - 1 && <span className="absolute left-[7px] top-4 h-full w-px bg-[#b7d1cf]" />}<span className="relative z-10 mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-[#087e9c] bg-[#087e9c] text-[#f8f4ea]"><Check className="h-2.5 w-2.5" strokeWidth={4} /></span><div className="flex flex-1 items-start justify-between gap-3"><div><div className="text-sm font-bold text-[#172a40]">{statusLabels[event.status]}</div><div className="mt-1 text-xs text-[#718187]">{event.location}{event.note ? ` · ${event.note}` : ''}</div></div><div className="text-right font-mono-custom text-[10px] text-[#718187]">{formatDate(event.occurredAt, true)}</div></div></div>) : <div className="rounded-xl border border-dashed border-[#a9cac5] p-5 text-sm text-[#718187]" data-testid="empty-tracking-events">Your first movement will appear here soon.</div>}</div>{shipment.media?.length > 0 && <section className="mt-7 border-t border-[#cbdcdb] pt-6"><h4 className="font-display text-lg font-bold text-[#172a40]">Shipment photos & videos</h4><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{shipment.media.map((item, index) => <div key={`${item.name}-${index}`} className="overflow-hidden rounded-xl bg-[#172a40]">{item.type.startsWith('video/') ? <video src={item.dataUrl} controls playsInline className="aspect-video w-full object-cover" aria-label={item.name} /> : <a href={item.dataUrl} target="_blank" rel="noreferrer"><img src={item.dataUrl} alt={item.name} className="aspect-video w-full object-cover transition-transform hover:scale-[1.03]" /></a>}<div className="truncate px-3 py-2 text-[10px] text-white">{item.name}</div></div>)}</div></section>}<div className="mt-7 flex items-center gap-2 border-t border-[#cbdcdb] pt-5 text-xs font-semibold text-[#526476]"><LockKeyhole className="h-4 w-4 text-[#087e9c]" /> Shipment details and media are shared through your tracking link.</div></div>;
 }
 
 function QuoteForm({ submitted, onSubmitted, onReset }: { submitted: boolean; onSubmitted: () => void; onReset: () => void }) {
@@ -440,8 +461,22 @@ async function filesToMedia(files: FileList | null): Promise<ShipmentMedia[]> {
   })));
 }
 
+function LocationMap({ location, className = '' }: { location: string; className?: string }) {
+  const query = useDeferredValue(location.trim());
+  if (!query) return null;
+  const mapUrl = googleMapsApiKey
+    ? `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(googleMapsApiKey)}&q=${encodeURIComponent(query)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+  return <section className={`${className} overflow-hidden rounded-2xl border border-[#cbdcdb] bg-[#f8f4ea]`} aria-label={`Map for ${query}`} data-testid="panel-location-map">
+    {googleMapsApiKey ? <iframe src={mapUrl} title={`Map showing ${query}`} className="h-64 w-full border-0 sm:h-72" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <a href={mapUrl} target="_blank" rel="noreferrer" className="flex min-h-24 items-center justify-between gap-4 px-4 py-3 text-sm font-bold text-[#087e9c]">
+      <span><span className="block text-[10px] uppercase tracking-wider text-[#718187]">Current address</span><span className="mt-1 block">{query}</span><span className="mt-1 block text-xs font-medium text-[#718187]">Open this address in Google Maps</span></span><MapPin className="h-5 w-5 shrink-0" />
+    </a>}
+  </section>;
+}
+
 function ShipmentFields({ values, update, includeTracking }: { values: ShipmentFormValues; update: (field: Exclude<keyof ShipmentFormValues, 'media'>, value: string) => void; includeTracking: boolean }) {
-  return <div className="space-y-4">{includeTracking && <label className="block text-xs font-bold text-[#526476]">Tracking number<input required value={values.trackingNumber} onChange={(event) => update('trackingNumber', event.target.value)} placeholder="CCH-284731" className="admin-input" data-testid="input-admin-tracking-number" /></label>}<div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-bold text-[#526476]">Recipient name<input required value={values.recipientName} onChange={(event) => update('recipientName', event.target.value)} placeholder="Avery Morgan" className="admin-input" data-testid={`${includeTracking ? 'input-admin-recipient' : 'input-edit-recipient'}`} /></label><label className="block text-xs font-bold text-[#526476]">Service type<input required value={values.serviceType} onChange={(event) => update('serviceType', event.target.value)} placeholder="Dedicated delivery" className="admin-input" data-testid={`${includeTracking ? 'input-admin-service' : 'input-edit-service'}`} /></label></div><div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-bold text-[#526476]">Origin<input required value={values.origin} onChange={(event) => update('origin', event.target.value)} placeholder="Portland, OR" className="admin-input" data-testid={`${includeTracking ? 'input-admin-origin' : 'input-edit-origin'}`} /></label><label className="block text-xs font-bold text-[#526476]">Destination<input required value={values.destination} onChange={(event) => update('destination', event.target.value)} placeholder="Boise, ID" className="admin-input" data-testid={`${includeTracking ? 'input-admin-destination' : 'input-edit-destination'}`} /></label></div><div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-bold text-[#526476]">Current location<input required value={values.currentLocation} onChange={(event) => update('currentLocation', event.target.value)} placeholder="Ontario, OR" className="admin-input" data-testid={`${includeTracking ? 'input-admin-location' : 'input-edit-location'}`} /></label><label className="block text-xs font-bold text-[#526476]">Status<select value={values.status} onChange={(event) => update('status', event.target.value)} className="admin-input" data-testid={`${includeTracking ? 'select-admin-status' : 'select-edit-status'}`}>{shipmentStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label></div><label className="block text-xs font-bold text-[#526476]">Estimated delivery<input type="datetime-local" value={values.estimatedDelivery} onChange={(event) => update('estimatedDelivery', event.target.value)} className="admin-input" data-testid={`${includeTracking ? 'input-admin-estimated-delivery' : 'input-edit-estimated-delivery'}`} /></label><label className="block text-xs font-bold text-[#526476]">Internal note<textarea value={values.notes} onChange={(event) => update('notes', event.target.value)} rows={3} placeholder="Gate code, handling note, or customer context" className="admin-input resize-none" data-testid={`${includeTracking ? 'textarea-admin-notes' : 'textarea-edit-notes'}`} /></label></div>;
+  return <div className="space-y-4">{includeTracking && <label className="block text-xs font-bold text-[#526476]">Tracking number<input readOnly value={values.trackingNumber} className="admin-input cursor-not-allowed bg-[#e5f1ef] font-mono-custom" data-testid="input-admin-tracking-number" /><span className="mt-1 block text-[10px] font-semibold text-[#718187]">Generated automatically for this shipment.</span></label>}<div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-bold text-[#526476]">Recipient name<input required value={values.recipientName} onChange={(event) => update('recipientName', event.target.value)} placeholder="Avery Morgan" className="admin-input" data-testid={`${includeTracking ? 'input-admin-recipient' : 'input-edit-recipient'}`} /></label><label className="block text-xs font-bold text-[#526476]">Service type<input required value={values.serviceType} onChange={(event) => update('serviceType', event.target.value)} placeholder="Dedicated delivery" className="admin-input" data-testid={`${includeTracking ? 'input-admin-service' : 'input-edit-service'}`} /></label></div><div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-bold text-[#526476]">Origin<input required value={values.origin} onChange={(event) => update('origin', event.target.value)} placeholder="Portland, OR" className="admin-input" data-testid={`${includeTracking ? 'input-admin-origin' : 'input-edit-origin'}`} /></label><label className="block text-xs font-bold text-[#526476]">Destination<input required value={values.destination} onChange={(event) => update('destination', event.target.value)} placeholder="Boise, ID" className="admin-input" data-testid={`${includeTracking ? 'input-admin-destination' : 'input-edit-destination'}`} /></label></div><div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-bold text-[#526476]">Current location<input required value={values.currentLocation} onChange={(event) => update('currentLocation', event.target.value)} placeholder="Ontario, OR" className="admin-input" data-testid={`${includeTracking ? 'input-admin-location' : 'input-edit-location'}`} /><span className="mt-1 block text-[10px] font-semibold text-[#718187]">Enter the latest address or scan location.</span></label><label className="block text-xs font-bold text-[#526476]">Status<select value={values.status} onChange={(event) => update('status', event.target.value)} className="admin-input" data-testid={`${includeTracking ? 'select-admin-status' : 'select-edit-status'}`}>{shipmentStatuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select></label></div><LocationMap location={values.currentLocation} /><label className="block text-xs font-bold text-[#526476]">Estimated delivery<input type="datetime-local" value={values.estimatedDelivery} onChange={(event) => update('estimatedDelivery', event.target.value)} className="admin-input" data-testid={`${includeTracking ? 'input-admin-estimated-delivery' : 'input-edit-estimated-delivery'}`} /></label><label className="block text-xs font-bold text-[#526476]">Internal note<textarea value={values.notes} onChange={(event) => update('notes', event.target.value)} rows={3} placeholder="Gate code, handling note, or customer context" className="admin-input resize-none" data-testid={`${includeTracking ? 'textarea-admin-notes' : 'textarea-edit-notes'}`} /></label></div>;
 }
 
 function ShipmentMediaSection({ media, onChange, testId }: { media: ShipmentMedia[]; onChange: (media: ShipmentMedia[]) => void; testId: string }) {
@@ -524,7 +559,7 @@ function AdminDashboard({ session }: { session: AuthSession }) {
   const createShipment = useCreateShipment();
   const updateShipment = useUpdateShipment();
   const logoutAdmin = useLogoutAdmin();
-  const [createForm, setCreateForm] = useState<ShipmentFormValues>(initialShipmentForm);
+  const [createForm, setCreateForm] = useState<ShipmentFormValues>(createShipmentForm);
   const [editForm, setEditForm] = useState<ShipmentFormValues | null>(null);
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [editEventNote, setEditEventNote] = useState('');
@@ -554,8 +589,8 @@ function AdminDashboard({ session }: { session: AuthSession }) {
     createShipment.mutate({ data: payload }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListShipmentsQueryKey() });
-        setCreateForm(initialShipmentForm);
-        setNotice('Shipment created and ready to track.');
+        setCreateForm(createShipmentForm());
+        setNotice(`Shipment created. Tracking number: ${payload.trackingNumber}`);
       },
     });
   };
