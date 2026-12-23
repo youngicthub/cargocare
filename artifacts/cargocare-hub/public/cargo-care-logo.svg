@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="590" height="142" viewBox="0 0 590 142" role="img" aria-labelledby="title desc">
+  <title id="title">Cargo Care</title>
+  <desc id="desc">Cargo Care logistics and delivery</desc>
+  <g fill="none" stroke-linejoin="round">
+    <path d="M22 25h105a15 15 0 0 1 15 15v53a13 13 0 0 1-13 13H22A15 15 0 0 1 7 91V40a15 15 0 0 1 15-15Z" fill="#087e9c" stroke="#087e9c" stroke-width="4"/>
+    <path d="M142 55h51l23 24v27h-74Z" fill="#172a40" stroke="#172a40" stroke-width="4"/>
+    <path d="M158 64h29l16 17h-45Z" fill="#f8f4ea"/>
+    <circle cx="52" cy="105" r="17" fill="#172a40"/><circle cx="52" cy="105" r="7" fill="#f8f4ea"/>
+    <circle cx="184" cy="105" r="17" fill="#172a40"/><circle cx="184" cy="105" r="7" fill="#f8f4ea"/>
+  </g>
+  <text x="247" y="65" fill="#172a40" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" letter-spacing="-2">Cargo Care</text>
+  <text x="249" y="105" fill="#087e9c" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" letter-spacing="3">LOGISTICS &amp; DELIVERY</text>
+</svg>
