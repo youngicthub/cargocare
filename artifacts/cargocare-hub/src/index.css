@@ -126,7 +126,7 @@
 .cargo-page {
   background:
     radial-gradient(circle at 81% 7%, rgba(44, 181, 207, 0.11), transparent 25rem),
-    radial-gradient(circle at 6% 34%, rgba(246, 177, 58, 0.08), transparent 20rem),
+    radial-gradient(circle at 6% 34%, rgba(57, 184, 179, 0.09), transparent 20rem),
     hsl(var(--background));
 }
 .cargo-page::before {
@@ -151,6 +151,11 @@
   background-image: linear-gradient(rgba(39, 86, 112, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(39, 86, 112, 0.06) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+.hero-route-illustration { display: none; }
+.hero-route-photo { filter: saturate(.88) contrast(1.08); transform: scale(1.02); animation: hero-photo-drift 14s ease-in-out infinite alternate; }
+.hero-slide-enter { animation: hero-slide-enter 700ms cubic-bezier(.2,.75,.25,1) both, hero-photo-drift 14s ease-in-out 700ms infinite alternate; }
+@keyframes hero-slide-enter { from { opacity: 0; transform: scale(1.06) translateX(2%); } to { opacity: 1; transform: scale(1.02) translateX(0); } }
+@keyframes hero-photo-drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.08) translate3d(-1%, -1%, 0); } }
 .route-line {
   stroke-dasharray: 8 8;
   animation: route-dash 16s linear infinite;
@@ -167,9 +172,23 @@
 @keyframes float-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 .hero-entrance { animation: float-in 800ms ease both; }
 .hero-entrance-delay { animation: float-in 800ms 150ms ease both; }
+.gallery-card { animation: gallery-float 7s ease-in-out infinite; }
+.gallery-card-wide { animation-delay: -1.5s; }
+.cargo-gallery .gallery-card:nth-child(2) { animation-delay: -3s; }
+.cargo-gallery .gallery-card:nth-child(3) { animation-delay: -4.5s; }
+.cargo-gallery .gallery-card:nth-child(4) { animation-delay: -6s; }
+.cargo-gallery .gallery-card:nth-child(5) { animation-delay: -2.2s; }
+.cargo-gallery .gallery-card:nth-child(6) { animation-delay: -5.2s; }
+.cargo-gallery .gallery-card:nth-child(7) { animation-delay: -1.8s; }
+.cargo-gallery .gallery-card:nth-child(8) { animation-delay: -3.8s; }
+.cargo-gallery .gallery-card:nth-child(9) { animation-delay: -5.8s; }
+.cargo-gallery .gallery-card:nth-child(10) { animation-delay: -2.8s; }
+.cargo-gallery .gallery-card:nth-child(11) { animation-delay: -4.8s; }
+.cargo-gallery .gallery-card:nth-child(12) { animation-delay: -6.8s; }
+@keyframes gallery-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 .status-pulse { animation: status-pulse 2s ease-in-out infinite; }
 @keyframes status-pulse { 0%,100% { transform: scale(1); opacity: .75; } 50% { transform: scale(1.22); opacity: .25; } }
-.map-route { stroke: #f6b13a; stroke-width: 3; fill: none; stroke-linecap: round; }
+.map-route { stroke: #39b8b3; stroke-width: 3; fill: none; stroke-linecap: round; }
 .map-water { fill: #d9eef0; }
 .map-land { fill: #eef0e9; stroke: #cad9d8; stroke-width: 1.2; }
 .dark .map-water { fill: #173746; }
@@ -198,7 +217,7 @@
 .admin-shell {
   background:
     radial-gradient(circle at 100% 0%, rgba(8, 126, 156, 0.09), transparent 24rem),
-    radial-gradient(circle at 0% 85%, rgba(246, 177, 58, 0.09), transparent 20rem),
+    radial-gradient(circle at 0% 85%, rgba(57, 184, 179, 0.09), transparent 20rem),
     #f0eee6;
 }
 
@@ -238,6 +257,16 @@
   0%, 100% { opacity: .58; }
   50% { opacity: .95; }
 }
+
+/* Replace the old yellow accents with Cargo Care's cooler teal palette. */
+.bg-\[\#f6b13a\] { background-color: #39b8b3 !important; }
+.text-\[\#f6b13a\], .text-\[\#f0a72d\] { color: #087e9c !important; }
+.border-\[\#f6b13a\] { border-color: #39b8b3 !important; }
+.decoration-\[\#f6b13a\] { text-decoration-color: #39b8b3 !important; }
+.shadow-\[0_7px_0_\#d88d1d\] { box-shadow: 0 7px 0 #087e9c !important; }
+.shadow-\[0_9px_0_\#d88d1d\] { box-shadow: 0 9px 0 #087e9c !important; }
+.bg-\[\#f6b13a\] .text-\[\#775017\], .bg-\[\#f6b13a\] .text-\[\#49391e\] { color: #164856 !important; }
+.cargo-gallery img { filter: saturate(.92) contrast(1.04); }
 
 @media (max-width: 767px) {
   .reveal { transform: translateY(12px); }

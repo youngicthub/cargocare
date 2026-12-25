@@ -61,6 +61,9 @@ const queryClient = new QueryClient();
 type TrackingState = 'idle' | 'loading' | 'found' | 'error';
 type ShipmentStatus = ShipmentInput['status'];
 type ShipmentMedia = { name: string; type: string; dataUrl: string };
+type AppShipment = Shipment & { media: ShipmentMedia[] };
+type AppShipmentInput = ShipmentInput & { media: ShipmentMedia[] };
+type AppUpdateShipmentInput = UpdateShipmentInput & { media: ShipmentMedia[] };
 
 const statusLabels: Record<ShipmentStatus, string> = {
   created: 'Shipment created',
@@ -78,6 +81,12 @@ const faqs = [
   ['How quickly will my tracking update?', 'Most movements appear within minutes of a scan. For linehaul shipments, we also share a reliable estimated arrival window so you are never left guessing.'],
   ['Can you handle fragile or temperature-sensitive freight?', 'Yes. Tell us what your shipment needs during a quote and we will match it to the right vehicle, handling plan, and monitoring level.'],
   ['What happens if plans change mid-route?', 'A real person picks up the thread. Our operations desk coordinates the next best move and keeps every stakeholder on the same page.'],
+];
+
+const heroSlides = [
+  { src: '/delivery-road.svg', alt: 'Cargo truck moving a shipment on the highway', label: 'Road freight', detail: 'Tracked mile by mile' },
+  { src: '/delivery-global.svg', alt: 'Global cargo network', label: 'Global freight', detail: 'Connected worldwide' },
+  { src: '/delivery-handoff.svg', alt: 'Courier handing over parcels for delivery', label: 'Courier delivery', detail: 'Handled with care' },
 ];
 
 function createTrackingNumber() {
@@ -181,12 +190,17 @@ function isAuthSession(value: unknown): value is AuthSession {
 
 function Home() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [heroSlide, setHeroSlide] = useState(0);
   const [trackingCode, setTrackingCode] = useState('');
   const [submittedTrackingCode, setSubmittedTrackingCode] = useState('');
   const [trackingState, setTrackingState] = useState<TrackingState>('idle');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setHeroSlide((slide) => (slide + 1) % heroSlides.length), 5200);
+    return () => window.clearInterval(timer);
+  }, []);
   const shipmentQuery = useGetShipment(submittedTrackingCode, {
     query: {
       enabled: Boolean(submittedTrackingCode),
@@ -292,7 +306,11 @@ function Home() {
               <div className="absolute -right-3 -top-4 z-10 rounded-2xl border border-[#d8e0df] bg-[#f8f4ea] px-4 py-3 shadow-soft sm:right-5 sm:-top-6"><div className="flex items-center gap-2 text-xs font-bold text-[#087e9c]"><span className="relative flex h-2.5 w-2.5"><span className="status-pulse absolute inset-0 rounded-full bg-[#f6b13a]" /><span className="relative h-2.5 w-2.5 rounded-full bg-[#f6b13a]" /></span> Live route visibility</div></div>
               <div className="overflow-hidden rounded-[26px] border border-[#c8d9d9] bg-[#d9eef0] shadow-lift">
                 <div className="relative h-[275px] overflow-hidden sm:h-[355px]">
-                  <svg viewBox="0 0 620 400" className="h-full w-full" role="img" aria-label="Illustrated route from Portland to Boise">
+                  <img key={heroSlides[heroSlide].src} src={heroSlides[heroSlide].src} alt={heroSlides[heroSlide].alt} className="hero-route-photo hero-slide-enter absolute inset-0 h-full w-full object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/80 via-[#102b3b]/20 to-transparent" />
+                  <div className="absolute bottom-5 left-5 z-10 text-[#f8f4ea]"><div className="font-mono-custom text-[10px] uppercase tracking-[0.16em] text-[#9fe0db]">{heroSlides[heroSlide].label}</div><div className="mt-1 font-display text-lg font-bold">{heroSlides[heroSlide].detail}</div></div>
+                  <div className="absolute bottom-5 right-5 z-10 flex gap-1.5">{heroSlides.map((slide, index) => <button key={slide.label} type="button" aria-label={`Show ${slide.label}`} onClick={() => setHeroSlide(index)} className={`h-2 rounded-full transition-all ${index === heroSlide ? 'w-7 bg-[#39b8b3]' : 'w-2 bg-[#f8f4ea]/70'}`} />)}</div>
+                  <svg viewBox="0 0 620 400" className="hero-route-illustration h-full w-full" role="img" aria-label="Illustrated route from Portland to Boise">
                     <path className="map-water" d="M0 0h620v400H0z" /><path className="map-land" d="M0 56c48-19 72 5 106-3 33-8 40-32 81-19 39 12 53 3 87 22 37 21 48-9 83 0 38 9 54-16 90 8 28 19 47 4 81 20 37 17 57 5 92 23v293H0z" /><path className="map-land" d="M0 245c38-12 59 13 94-3 32-14 56 9 90-2 30-10 48 18 84 10 34-8 54 6 83 2 32-4 59 22 90 10 30-12 45 7 78-3 33-9 65 13 101 2v139H0z" /><path d="M72 0c30 69 18 104 54 144 34 38 10 93 43 130 31 34 36 82 50 126M400 0c-13 51-5 76 17 111 22 36-1 82 22 120 22 37 65 49 61 169" fill="none" stroke="#c1d9d9" strokeWidth="2" strokeDasharray="3 7" /><path className="map-route route-line" d="M136 108 C196 142 219 188 286 190 S362 214 397 261 S443 300 493 309" /><circle cx="136" cy="108" r="9" fill="#172a40" stroke="#f8f4ea" strokeWidth="4" /><circle cx="493" cy="309" r="9" fill="#087e9c" stroke="#f8f4ea" strokeWidth="4" /><circle cx="397" cy="261" r="7" fill="#f6b13a" stroke="#f8f4ea" strokeWidth="3" /><g transform="translate(214 155)"><rect width="112" height="35" rx="10" fill="#f8f4ea" /><text x="14" y="22" fill="#172a40" fontSize="12" fontWeight="700">On the move</text></g><g transform="translate(75 59)"><text fill="#526476" fontSize="12" fontWeight="700">PORTLAND</text></g><g transform="translate(452 336)"><text fill="#526476" fontSize="12" fontWeight="700">BOISE</text></g><g transform="translate(360 285)"><text fill="#799294" fontSize="10" fontWeight="600">I-84</text></g>
                   </svg>
                   <div className="absolute bottom-4 left-4 rounded-xl border border-[#d8e0df] bg-[#f8f4ea]/95 px-3 py-2 backdrop-blur-sm"><div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#526476]"><Truck className="h-3.5 w-3.5 text-[#087e9c]" /> Route 84 · westbound</div></div>
@@ -319,7 +337,7 @@ function Home() {
                 <button type="button" onClick={tryDemo} className="mt-4 text-xs font-bold text-[#f6dd9e] underline decoration-[#f6b13a] underline-offset-4 hover:text-[#f8f4ea]" data-testid="button-demo-tracking">Try the demo tracking number</button>
                 {trackingState === 'error' && <div className="mt-4 rounded-lg bg-[#075d74] px-3 py-2 text-xs font-semibold text-[#f8e1b4]" data-testid="status-tracking-error">We could not find that number. Check the code and try again.</div>}
               </div>
-            <TrackingResult state={trackingState} code={submittedTrackingCode} shipment={shipmentQuery.data} onRetry={() => shipmentQuery.refetch()} />
+            <TrackingResult state={trackingState} code={submittedTrackingCode} shipment={shipmentQuery.data as AppShipment | undefined} onRetry={() => shipmentQuery.refetch()} />
             </div>
           </div>
         </section>
@@ -327,6 +345,39 @@ function Home() {
         <section id="services" className="scroll-mt-8 bg-[#172a40] px-5 py-20 text-[#f8f4ea] sm:px-8 lg:px-10 lg:py-28">
           <div className="mx-auto max-w-[1240px]"><div className="reveal grid gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:items-end"><div><div className="mb-3 text-xs font-bold uppercase tracking-[0.17em] text-[#f6b13a]">Built around your work</div><h2 className="font-display text-4xl font-bold leading-[1.04] tracking-[-0.055em] sm:text-5xl">Not just a truck.<br /><span className="text-[#7fd0d0]">A better handoff.</span></h2></div><p className="max-w-[520px] text-[15px] leading-7 text-[#b9cdd0] lg:justify-self-end">From one pallet to a recurring lane, our service flexes around the details that make your operation different.</p></div>
             <div className="reveal delay-1 mt-14 grid gap-px overflow-hidden rounded-[20px] border border-[#385263] bg-[#385263] sm:grid-cols-2 lg:grid-cols-4">{[[<Truck key="truck" />, 'Dedicated delivery', 'A vehicle and crew focused on getting your freight there safely, without the mystery miles.'], [<Box key="box" />, 'Cross-dock & storage', 'Short-term space, careful staging, and a clean next move when timing gets complicated.'], [<BarChart3 key="chart" />, 'Recurring routes', 'Reliable capacity for the lanes you run every week, with reporting that earns its place.'], [<Headphones key="support" />, 'Human support', 'One operations desk that knows your shipment and picks up when the plan changes.']].map(([icon, title, body], index) => <article key={title as string} className="group bg-[#1d3447] p-6 transition-colors hover:bg-[#244356] sm:p-7" data-testid={`card-service-${index}`}><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#315668] text-[#f6b13a] transition-transform group-hover:-translate-y-1">{icon}</div><h3 className="mt-9 font-display text-xl font-bold tracking-[-0.035em]">{title as string}</h3><p className="mt-3 text-sm leading-6 text-[#b9cdd0]">{body as string}</p><div className="mt-7 flex items-center gap-2 text-xs font-bold text-[#7fd0d0]">Learn more <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div></article>)}</div>
+          </div>
+        </section>
+
+        <section className="cargo-gallery border-b border-[#d8e0df] bg-[#eef6f5] px-5 py-20 sm:px-8 lg:px-10 lg:py-28" aria-labelledby="gallery-heading">
+          <div className="mx-auto max-w-[1240px]">
+            <div className="reveal flex flex-col justify-between gap-5 md:flex-row md:items-end">
+              <div>
+                <div className="mb-3 text-xs font-bold uppercase tracking-[0.17em] text-[#087e9c]">Built to keep moving</div>
+                <h2 id="gallery-heading" className="font-display max-w-[620px] text-4xl font-bold leading-[1.04] tracking-[-0.055em] text-[#172a40] sm:text-5xl">Good journeys start with <span className="text-[#087e9c]">great care.</span></h2>
+              </div>
+              <p className="max-w-[320px] text-sm leading-6 text-[#526476]">From the first pickup to the final handoff, every mile is handled with attention.</p>
+            </div>
+            <div className="reveal delay-1 mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <figure className="gallery-card gallery-card-wide group relative min-h-[340px] overflow-hidden rounded-[26px] bg-[#173746] shadow-lift">
+                <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d8?auto=format&fit=crop&w=1400&q=85" alt="Cargo truck driving on an open road" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/90 via-[#102b3b]/15 to-transparent" />
+                <figcaption className="absolute bottom-0 left-0 p-7 text-[#f8f4ea]"><div className="font-mono-custom text-[10px] uppercase tracking-[0.16em] text-[#9fe0db]">01 · The open road</div><div className="mt-2 font-display text-2xl font-bold">Every mile accounted for.</div></figcaption>
+              </figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1605733160314-4fc7dac4bb16?auto=format&fit=crop&w=900&q=85" alt="Worker loading parcels into a delivery vehicle" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Every handoff matters.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=85" alt="Airplane flying above the clouds" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Air freight, worldwide.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1586191582151-f73872dfd183?auto=format&fit=crop&w=900&q=85" alt="Cargo truck moving freight" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Built for the long haul.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1565610222536-ef125c59da2e?auto=format&fit=crop&w=900&q=85" alt="Stacked cargo containers at a shipping port" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Connected across oceans.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=900&q=85" alt="Warehouse worker organizing freight" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Organized at every stop.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1494412651409-8963ce7935a7?auto=format&fit=crop&w=900&q=85" alt="Container ship transporting cargo at sea" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Across every horizon.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1586528116493-da8b3f7a3f7d?auto=format&fit=crop&w=900&q=85" alt="Courier parcels prepared for dispatch" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Courier-ready consignments.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d8?auto=format&fit=crop&w=900&q=85" alt="Fleet truck carrying commercial cargo" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Consignments in motion.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1580674684081-7617fbf3d745?auto=format&fit=crop&w=900&q=85" alt="Freight train carrying cargo containers" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Every route, connected.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1565610222536-ef125c59da2e?auto=format&fit=crop&w=900&q=85" alt="Cargo containers stacked at a busy terminal" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Ready for the next handoff.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1616401784845-180882ba9ba8?auto=format&fit=crop&w=900&q=85" alt="Courier holding a parcel at a doorstep" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">The final mile, made personal.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=900&q=85" alt="Cargo ship and cranes at a port" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Global cargo, carefully timed.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=900&q=85" alt="Warehouse worker scanning packed boxes" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Sorted, scanned, on schedule.</figcaption></figure>
+              <figure className="gallery-card group relative min-h-[240px] overflow-hidden rounded-[26px] bg-[#173746] shadow-soft"><img src="/delivery-road.svg" alt="Heavy duty truck transporting freight" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /><div className="absolute inset-0 bg-gradient-to-t from-[#102b3b]/85 to-transparent" /><figcaption className="absolute bottom-0 left-0 p-5 text-sm font-bold text-[#f8f4ea]">Powering every delivery.</figcaption></figure>
+            </div>
           </div>
         </section>
 
@@ -433,7 +484,7 @@ function BarcodeScanner({ onDetected, onClose }: { onDetected: (value: string) =
   );
 }
 
-function TrackingResult({ state, code, shipment, onRetry }: { state: TrackingState; code: string; shipment?: Shipment; onRetry: () => void }) {
+function TrackingResult({ state, code, shipment, onRetry }: { state: TrackingState; code: string; shipment?: AppShipment; onRetry: () => void }) {
   if (state === 'idle') {
     return <div className="flex min-h-[330px] flex-col items-center justify-center p-6 text-center sm:p-9"><div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#cfe7e4] text-[#087e9c]"><RouteIcon className="h-7 w-7" /></div><h3 className="mt-5 font-display text-2xl font-bold tracking-[-0.04em] text-[#172a40]">A clear view, on demand.</h3><p className="mt-2 max-w-[300px] text-sm leading-6 text-[#718187]">Your delivery timeline will appear here. No jargon, no chasing down updates.</p></div>;
   }
@@ -577,7 +628,7 @@ function ShipmentMediaSection({ media, onChange, testId }: { media: ShipmentMedi
   </section>;
 }
 
-function toFormValues(shipment: Shipment): ShipmentFormValues {
+function toFormValues(shipment: AppShipment): ShipmentFormValues {
   return { trackingNumber: shipment.trackingNumber, origin: shipment.origin, destination: shipment.destination, recipientName: shipment.recipientName, serviceType: shipment.serviceType, status: shipment.status, currentLocation: shipment.currentLocation, estimatedDelivery: shipment.estimatedDelivery ? new Date(shipment.estimatedDelivery).toISOString().slice(0, 16) : '', notes: shipment.notes ?? '', media: shipment.media ?? [] };
 }
 
@@ -614,7 +665,7 @@ function AdminDashboard({ session }: { session: AuthSession }) {
 
   const handleCreate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-  const payload: ShipmentInput = { trackingNumber: createForm.trackingNumber.trim().toUpperCase(), origin: createForm.origin.trim(), destination: createForm.destination.trim(), recipientName: createForm.recipientName.trim(), serviceType: createForm.serviceType.trim(), status: createForm.status, currentLocation: createForm.currentLocation.trim(), estimatedDelivery: createForm.estimatedDelivery ? new Date(createForm.estimatedDelivery).toISOString() : null, notes: createForm.notes.trim() || null, media: createForm.media };
+  const payload: AppShipmentInput = { trackingNumber: createForm.trackingNumber.trim().toUpperCase(), origin: createForm.origin.trim(), destination: createForm.destination.trim(), recipientName: createForm.recipientName.trim(), serviceType: createForm.serviceType.trim(), status: createForm.status, currentLocation: createForm.currentLocation.trim(), estimatedDelivery: createForm.estimatedDelivery ? new Date(createForm.estimatedDelivery).toISOString() : null, notes: createForm.notes.trim() || null, media: createForm.media };
     createShipment.mutate({ data: payload }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListShipmentsQueryKey() });
@@ -626,7 +677,7 @@ function AdminDashboard({ session }: { session: AuthSession }) {
 
   const openEdit = (shipment: Shipment) => {
     setSelectedShipment(shipment);
-    setEditForm(toFormValues(shipment));
+    setEditForm(toFormValues(shipment as AppShipment));
     setEditEventNote('');
     setNotice('');
   };
@@ -634,13 +685,13 @@ function AdminDashboard({ session }: { session: AuthSession }) {
   const handleUpdate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedShipment || !editForm) return;
-    const payload: UpdateShipmentInput = { origin: editForm.origin.trim(), destination: editForm.destination.trim(), recipientName: editForm.recipientName.trim(), serviceType: editForm.serviceType.trim(), status: editForm.status, currentLocation: editForm.currentLocation.trim(), estimatedDelivery: editForm.estimatedDelivery ? new Date(editForm.estimatedDelivery).toISOString() : null, notes: editForm.notes.trim() || null, eventNote: editEventNote.trim() || null, media: editForm.media };
+    const payload: AppUpdateShipmentInput = { origin: editForm.origin.trim(), destination: editForm.destination.trim(), recipientName: editForm.recipientName.trim(), serviceType: editForm.serviceType.trim(), status: editForm.status, currentLocation: editForm.currentLocation.trim(), estimatedDelivery: editForm.estimatedDelivery ? new Date(editForm.estimatedDelivery).toISOString() : null, notes: editForm.notes.trim() || null, eventNote: editEventNote.trim() || null, media: editForm.media };
     updateShipment.mutate({ trackingNumber: selectedShipment.trackingNumber, data: payload }, {
       onSuccess: (updated) => {
         queryClient.setQueryData(getGetShipmentQueryKey(updated.trackingNumber), updated);
         queryClient.invalidateQueries({ queryKey: getListShipmentsQueryKey() });
         setSelectedShipment(updated);
-        setEditForm(toFormValues(updated));
+        setEditForm(toFormValues(updated as AppShipment));
         setNotice(`${updated.trackingNumber} updated. A new tracking event was added.`);
       },
     });
